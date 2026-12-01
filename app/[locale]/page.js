@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { LandingPage } from "@/components/site/landing-page";
+import { getPublicLandingContent } from "@/lib/public-data";
 import { getLandingContent, isSupportedLocale, locales } from "@/lib/site-data";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -28,5 +31,7 @@ export default async function LocaleHomePage({ params }) {
     notFound();
   }
 
-  return <LandingPage locale={locale} content={getLandingContent(locale)} />;
+  const content = await getPublicLandingContent(locale);
+
+  return <LandingPage locale={locale} content={content} />;
 }

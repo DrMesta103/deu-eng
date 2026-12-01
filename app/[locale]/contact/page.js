@@ -2,11 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site/site-shell";
 import { ContactPageView } from "@/components/site/contact-page-view";
-import { getLandingContent, isSupportedLocale, locales } from "@/lib/site-data";
+import { getPublicContactPageBlocks } from "@/lib/public-data";
+import { getLandingContent, isSupportedLocale } from "@/lib/site-data";
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function ContactPage({ params }) {
   const { locale } = await params;
@@ -15,7 +14,10 @@ export default async function ContactPage({ params }) {
     notFound();
   }
 
-  const content = getLandingContent(locale);
+  const [content, blocks] = await Promise.all([
+    Promise.resolve(getLandingContent(locale)),
+    getPublicContactPageBlocks(),
+  ]);
   const { contact, shared, navigation } = content;
 
   return (
@@ -27,7 +29,7 @@ export default async function ContactPage({ params }) {
           </Link>
         </div>
         <div className="mt-4">
-          <ContactPageView locale={locale} contact={contact} shared={shared} />
+          <ContactPageView locale={locale} contact={contact} shared={shared} blocks={blocks} />
         </div>
       </section>
     </SiteShell>

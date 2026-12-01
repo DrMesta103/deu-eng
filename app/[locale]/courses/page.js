@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site/site-shell";
-import { getLandingContent, isSupportedLocale, locales } from "@/lib/site-data";
+import { getPublicCourses } from "@/lib/public-data";
+import { getLandingContent, isSupportedLocale } from "@/lib/site-data";
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function CoursesPage({ params }) {
   const { locale } = await params;
@@ -15,7 +14,8 @@ export default async function CoursesPage({ params }) {
   }
 
   const content = getLandingContent(locale);
-  const { courses, navigation, shared } = content;
+  const courses = await getPublicCourses(locale);
+  const { navigation, shared } = content;
 
   return (
     <SiteShell locale={locale} content={content}>

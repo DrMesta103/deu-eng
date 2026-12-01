@@ -3,8 +3,13 @@ import { LogoutForm } from "@/components/admin/logout-form";
 
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: "fa-solid fa-chart-line" },
-  { href: "/admin/users/admins", label: "Users", icon: "fa-regular fa-user" },
+  { href: "/admin/leads", label: "Leads", icon: "fa-regular fa-envelope" },
+  { href: "/admin/courses", label: "Courses", icon: "fa-solid fa-graduation-cap" },
+  { href: "/admin/teachers", label: "Teachers", icon: "fa-solid fa-chalkboard-user" },
+  { href: "/admin/posts", label: "Blog", icon: "fa-regular fa-newspaper" },
+  { href: "/admin/faqs", label: "FAQ", icon: "fa-regular fa-circle-question" },
   { href: "/admin/pages", label: "Pages", icon: "fa-regular fa-file-lines" },
+  { href: "/admin/users/admins", label: "Users", icon: "fa-regular fa-user", adminOnly: true },
 ];
 
 function NavLink({ item, activePath }) {
@@ -40,6 +45,7 @@ function CompactNavLink({ item, activePath }) {
 }
 
 export function AdminShell({ title, description, activePath, user, children, compactSidebar = false }) {
+  const visibleNavItems = navItems.filter((item) => !item.adminOnly || user?.role === "ADMIN");
   const sidebarWidth = compactSidebar ? "lg:w-[92px]" : "lg:w-[280px]";
   const contentOffset = compactSidebar ? "lg:ml-[92px]" : "lg:ml-[280px]";
 
@@ -60,8 +66,8 @@ export function AdminShell({ title, description, activePath, user, children, com
             ) : null}
           </Link>
 
-          <nav className={compactSidebar ? "mt-10 grid gap-3" : "mt-12 space-y-3"}>
-            {navItems.map((item) =>
+          <nav className={compactSidebar ? "mt-10 grid gap-3" : "mt-12 space-y-2"}>
+            {visibleNavItems.map((item) =>
               compactSidebar ? <CompactNavLink key={item.href} item={item} activePath={activePath} /> : <NavLink key={item.href} item={item} activePath={activePath} />
             )}
           </nav>
@@ -111,7 +117,7 @@ export function AdminShell({ title, description, activePath, user, children, com
 
                 <div className="lg:hidden">
                   <div className="flex flex-wrap gap-3">
-                    {navItems.map((item) => {
+                    {visibleNavItems.map((item) => {
                       const active = activePath === item.href || activePath.startsWith(`${item.href}/`);
 
                       return (

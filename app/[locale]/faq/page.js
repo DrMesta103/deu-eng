@@ -2,11 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaqAccordion } from "@/components/site/faq-accordion";
 import { SiteShell } from "@/components/site/site-shell";
-import { getLandingContent, isSupportedLocale, locales } from "@/lib/site-data";
+import { getPublicFaqItems } from "@/lib/public-data";
+import { getLandingContent, isSupportedLocale } from "@/lib/site-data";
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function FaqPage({ params }) {
   const { locale } = await params;
@@ -16,7 +15,8 @@ export default async function FaqPage({ params }) {
   }
 
   const content = getLandingContent(locale);
-  const { faqItems, shared, navigation } = content;
+  const faqItems = await getPublicFaqItems(locale);
+  const { shared, navigation } = content;
 
   return (
     <SiteShell locale={locale} content={content}>

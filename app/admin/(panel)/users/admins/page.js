@@ -1,6 +1,6 @@
-import { auth } from "@/auth";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { UsersSection } from "@/components/admin/users-section";
+import { requireAdminPageSession } from "@/lib/admin-auth";
 import { getAdminUsersData } from "@/lib/admin-data";
 
 export const dynamic = "force-dynamic";
@@ -8,18 +8,18 @@ export const dynamic = "force-dynamic";
 export default async function AdminUsersAdminsPage({ searchParams }) {
   const resolvedSearchParams = await searchParams;
   const [session, data] = await Promise.all([
-    auth(),
+    requireAdminPageSession(),
     getAdminUsersData("admins", resolvedSearchParams),
   ]);
 
   return (
     <AdminShell
       title="Users"
-      description="Use tabs to switch between internal staff access and registered student accounts. Search, filter, and sort are built in."
+      description="Use tabs to switch between internal staff access and registered student accounts. Search, filter, and manage access."
       activePath="/admin/users/admins"
-      user={session?.user}
+      user={session.user}
     >
-      <UsersSection data={data} />
+      <UsersSection data={data} currentUserId={session.user.id} />
     </AdminShell>
   );
 }

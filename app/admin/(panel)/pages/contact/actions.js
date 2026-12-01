@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireStaffActionSession } from "@/lib/admin-auth";
 import { saveContactPageContent } from "@/lib/admin-data";
 
 export async function saveContactPageAction(_, formData) {
+  await requireStaffActionSession();
   const raw = formData.get("blocks");
 
   if (typeof raw !== "string") {

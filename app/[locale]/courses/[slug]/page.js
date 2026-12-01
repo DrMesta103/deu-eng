@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site/site-shell";
-import { getCourseBySlug, getLandingContent, isSupportedLocale, locales } from "@/lib/site-data";
+import { getPublicCourseBySlug } from "@/lib/public-data";
+import { getLandingContent, isSupportedLocale } from "@/lib/site-data";
 
-const courseSlugs = ["beginner-a1", "intermediate-b1", "advanced-c1"];
-
-export function generateStaticParams() {
-  return locales.flatMap((locale) => courseSlugs.map((slug) => ({ locale, slug })));
-}
+export const dynamic = "force-dynamic";
 
 export default async function CourseDetailPage({ params }) {
   const { locale, slug } = await params;
@@ -17,7 +14,7 @@ export default async function CourseDetailPage({ params }) {
   }
 
   const content = getLandingContent(locale);
-  const course = getCourseBySlug(locale, slug);
+  const course = await getPublicCourseBySlug(locale, slug);
 
   if (!course) {
     notFound();

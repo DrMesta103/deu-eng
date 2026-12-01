@@ -2,11 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site/site-shell";
-import { getLandingContent, isSupportedLocale, locales } from "@/lib/site-data";
+import { getPublicPosts } from "@/lib/public-data";
+import { getLandingContent, isSupportedLocale } from "@/lib/site-data";
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function BlogPage({ params }) {
   const { locale } = await params;
@@ -16,7 +15,8 @@ export default async function BlogPage({ params }) {
   }
 
   const content = getLandingContent(locale);
-  const { blogPosts, navigation, shared } = content;
+  const blogPosts = await getPublicPosts(locale);
+  const { navigation, shared } = content;
 
   return (
     <SiteShell locale={locale} content={content}>

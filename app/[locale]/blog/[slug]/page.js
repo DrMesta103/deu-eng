@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site/site-shell";
-import { getBlogPostBySlug, getLandingContent, isSupportedLocale, locales } from "@/lib/site-data";
+import { getPublicPostBySlug } from "@/lib/public-data";
+import { getLandingContent, isSupportedLocale } from "@/lib/site-data";
 
-const blogSlugs = ["german-articles-hacks", "meldezettel-vienna", "osd-vs-goethe"];
-
-export function generateStaticParams() {
-  return locales.flatMap((locale) => blogSlugs.map((slug) => ({ locale, slug })));
-}
+export const dynamic = "force-dynamic";
 
 export default async function BlogDetailPage({ params }) {
   const { locale, slug } = await params;
@@ -17,7 +14,7 @@ export default async function BlogDetailPage({ params }) {
   }
 
   const content = getLandingContent(locale);
-  const post = getBlogPostBySlug(locale, slug);
+  const post = await getPublicPostBySlug(locale, slug);
 
   if (!post) {
     notFound();
