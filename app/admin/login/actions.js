@@ -55,16 +55,7 @@ export async function authenticateAdmin(prevState, formData) {
       };
     }
 
-    return {
-      error: "Authentication is temporarily unavailable. Check the database connection and try again.",
-      fieldErrors: {
-        email: null,
-        password: null,
-      },
-      values: {
-        email: parsed.data.email,
-      },
-    };
+    throw error;
   }
 
   return {
