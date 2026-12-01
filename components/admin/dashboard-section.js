@@ -1,13 +1,13 @@
 function MetricCard({ metric }) {
   const tones = {
-    dark: "bg-[#111827] text-white",
-    orange: "bg-[#f55b2a] text-white",
-    white: "bg-white text-slate-900",
-    sand: "bg-[#eee4d6] text-slate-900",
+    dark: "border-slate-200/80 bg-brand-dark text-white",
+    orange: "border-brand-purple/20 bg-brand-purple text-white",
+    white: "border-slate-200/80 bg-white text-slate-900",
+    sand: "border-amber-200/70 bg-amber-50 text-slate-900",
   };
 
   return (
-    <article className={`rounded-[1.75rem] p-6 shadow-xl shadow-black/5 ${tones[metric.tone]}`}>
+    <article className={`rounded-2xl border p-5 shadow-xs ${tones[metric.tone]}`}>
       <p className="text-xs font-semibold uppercase tracking-[0.22em] opacity-70">{metric.label}</p>
       <div className="mt-4 flex items-end justify-between gap-4">
         <p className="text-4xl font-extrabold tracking-tight">{metric.value}</p>
@@ -23,8 +23,8 @@ function InsightBars({ values }) {
       {values.map((value, index) => (
         <div key={`${index}-${value.label}`} className="flex flex-1 flex-col items-center gap-3">
           <div
-            className="w-full rounded-t-[1.25rem] rounded-b-[1.25rem] bg-[#f55b2a] shadow-lg shadow-[#f55b2a]/20"
-            style={{ height: `${value.height}%` }}
+            className="w-full rounded-t-2xl rounded-b-2xl bg-brand-purple shadow-md shadow-brand-purple/20"
+            style={{ height: `${Math.min(100, value.height)}%` }}
           />
           <span className="text-xs font-semibold text-slate-500">{value.label}</span>
         </div>

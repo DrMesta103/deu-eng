@@ -11,12 +11,13 @@ export function LogoutForm({ compact = false }) {
       <button
         type="submit"
         title="Log out"
-        className={compact
-          ? "flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/6 text-sm font-semibold text-white transition hover:bg-white/12"
-          : "flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/6 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/12"}
+        className={
+          compact
+            ? "flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+            : "rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+        }
       >
-        <i className="fa-solid fa-arrow-right-from-bracket" />
-        {!compact ? <span>Log out</span> : null}
+        {compact ? "Out" : "Log out"}
       </button>
     </form>
   );
