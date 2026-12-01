@@ -1,37 +1,64 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { submitPlacementLead } from "@/app/[locale]/lead-actions";
 
 const initialState = {
   success: false,
   message: null,
   fieldErrors: {},
+  values: { name: "", email: "", phone: "", preferredLevel: "", message: "" },
 };
 
 export function PlacementTestForm({ locale, courses, shared }) {
+  const defaultLevel = courses[0]?.level ?? "A1";
   const [state, action, pending] = useActionState(submitPlacementLead, initialState);
-  const formRef = useRef(null);
+  const [formStartedAt, setFormStartedAt] = useState(() => String(Date.now()));
+  const [fields, setFields] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    preferredLevel: defaultLevel,
+    message: "",
+  });
 
   useEffect(() => {
     if (state.success) {
-      formRef.current?.reset();
+      setFields({ name: "", email: "", phone: "", preferredLevel: defaultLevel, message: "" });
+      setFormStartedAt(String(Date.now()));
+    } else if (state.values) {
+      setFields((prev) => ({
+        ...prev,
+        ...state.values,
+        preferredLevel: state.values.preferredLevel || prev.preferredLevel || defaultLevel,
+      }));
     }
-  }, [state.success]);
+  }, [state, defaultLevel]);
+
+  const notSureLabel = locale === "de" ? "Noch unsicher / Anfaenger" : "Not sure yet / Beginner";
 
   return (
     <form
-      ref={formRef}
       action={action}
       aria-busy={pending}
       className="rounded-3xl bg-brand-light p-8 shadow-sm ring-1 ring-gray-100"
     >
       <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="formStartedAt" value={formStartedAt} />
+
+      {/* Honeypot field for bot protection */}
+      <div className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0" aria-hidden="true">
+        <label htmlFor="placement-website">Website</label>
+        <input id="placement-website" name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
+
       <div className="grid gap-4">
         <div>
           <input
             name="name"
             required
+            value={fields.name}
+            onChange={(e) => setFields((prev) => ({ ...prev, name: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-brand-purple"
             placeholder={shared.nameLabel}
           />
@@ -45,6 +72,8 @@ export function PlacementTestForm({ locale, courses, shared }) {
             name="email"
             type="email"
             required
+            value={fields.email}
+            onChange={(e) => setFields((prev) => ({ ...prev, email: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-brand-purple"
             placeholder={shared.emailLabel}
           />
@@ -57,6 +86,8 @@ export function PlacementTestForm({ locale, courses, shared }) {
           <input
             name="phone"
             type="tel"
+            value={fields.phone}
+            onChange={(e) => setFields((prev) => ({ ...prev, phone: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-brand-purple"
             placeholder={shared.phoneLabel}
           />
@@ -65,7 +96,8 @@ export function PlacementTestForm({ locale, courses, shared }) {
         <div>
           <select
             name="preferredLevel"
-            defaultValue={courses[0]?.level ?? "A1"}
+            value={fields.preferredLevel}
+            onChange={(e) => setFields((prev) => ({ ...prev, preferredLevel: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-brand-purple"
           >
             {courses.map((course) => (
@@ -73,6 +105,7 @@ export function PlacementTestForm({ locale, courses, shared }) {
                 {course.level} — {course.title}
               </option>
             ))}
+            <option value="Unsure">{notSureLabel}</option>
           </select>
           {state.fieldErrors?.preferredLevel ? (
             <p className="mt-1.5 text-xs font-medium text-rose-600">{state.fieldErrors.preferredLevel}</p>
@@ -82,6 +115,8 @@ export function PlacementTestForm({ locale, courses, shared }) {
         <div>
           <textarea
             name="message"
+            value={fields.message}
+            onChange={(e) => setFields((prev) => ({ ...prev, message: e.target.value }))}
             className="min-h-36 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 outline-none transition focus:border-brand-purple"
             placeholder={shared.messageLabel}
           />

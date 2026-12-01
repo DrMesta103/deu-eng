@@ -3,55 +3,61 @@
 import crypto from "node:crypto";
 import { z } from "zod";
 import { query } from "@/lib/db";
-
-const contactLeadSchema = z.object({
-  locale: z.enum(["en", "de"]),
-  name: z.string().trim().min(2, "Please enter your name."),
-  email: z.string().trim().email("Please enter a valid email address."),
-  phone: z.string().trim().max(40).optional().default(""),
-  topic: z.string().trim().max(120).optional().default(""),
-  message: z.string().trim().min(5, "Please enter a short message."),
-});
-
-const placementLeadSchema = z.object({
-  locale: z.enum(["en", "de"]),
-  name: z.string().trim().min(2, "Please enter your name."),
-  email: z.string().trim().email("Please enter a valid email address."),
-  phone: z.string().trim().max(40).optional().default(""),
-  preferredLevel: z.string().trim().min(1, "Please select a level."),
-  message: z.string().trim().max(2000).optional().default(""),
-});
+import { checkLeadAntiSpam } from "@/lib/rate-limit";
 
 function getMessages(locale) {
   if (locale === "de") {
     return {
+      nameError: "Bitte gib deinen Namen ein (mindestens 2 Zeichen).",
+      emailError: "Bitte gib eine gueltige E-Mail-Adresse ein.",
+      levelError: "Bitte waehle ein Sprachniveau aus.",
+      messageError: "Bitte gib eine Nachricht mit mindestens 5 Zeichen ein.",
       contactSuccess: "Vielen Dank! Deine Nachricht wurde erfolgreich gesendet.",
       placementSuccess: "Deine Anfrage zum Einstufungstest wurde gespeichert. Wir melden uns in Kuerze.",
+      rateLimitError: "Zu viele Anfragen in kurzer Zeit. Bitte warte einige Minuten.",
+      tooFastError: "Bitte pruefe deine Eingaben kurz und sende das Formular erneut.",
+      spamError: "Deine Anfrage konnte nicht gesendet werden (Spam-Schutz).",
       genericError: "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
     };
   }
 
   return {
+    nameError: "Please enter your name (at least 2 characters).",
+    emailError: "Please enter a valid email address.",
+    levelError: "Please select a level.",
+    messageError: "Please enter a message of at least 5 characters.",
     contactSuccess: "Thank you! Your message has been received.",
     placementSuccess: "Your placement test request has been saved. We will contact you shortly.",
+    rateLimitError: "Too many requests in a short time. Please wait a few minutes.",
+    tooFastError: "Please take a moment to review your details and submit again.",
+    spamError: "Your submission was blocked by spam protection.",
     genericError: "Something went wrong. Please try again.",
   };
 }
 
 export async function submitContactLead(_, formData) {
   const locale = String(formData.get("locale") ?? "en") === "de" ? "de" : "en";
-  const messages = getMessages(locale);
+  const m = getMessages(locale);
 
-  const raw = {
-    locale,
-    name: String(formData.get("name") ?? ""),
-    email: String(formData.get("email") ?? ""),
-    phone: String(formData.get("phone") ?? ""),
-    topic: String(formData.get("topic") ?? ""),
-    message: String(formData.get("message") ?? ""),
+  const values = {
+    name: String(formData.get("name") ?? "").trim(),
+    email: String(formData.get("email") ?? "").trim(),
+    phone: String(formData.get("phone") ?? "").trim(),
+    topic: String(formData.get("topic") ?? "").trim(),
+    preferredLevel: String(formData.get("preferredLevel") ?? "").trim(),
+    message: String(formData.get("message") ?? "").trim(),
   };
 
-  const parsed = contactLeadSchema.safeParse(raw);
+  const schema = z.object({
+    name: z.string().min(2, m.nameError),
+    email: z.string().email(m.emailError),
+    phone: z.string().max(40).optional().default(""),
+    topic: z.string().max(120).optional().default(""),
+    preferredLevel: z.string().max(60).optional().default(""),
+    message: z.string().min(5, m.messageError).max(3000),
+  });
+
+  const parsed = schema.safeParse(values);
 
   if (!parsed.success) {
     const fieldErrors = parsed.error.flatten().fieldErrors;
@@ -64,8 +70,33 @@ export async function submitContactLead(_, formData) {
         phone: fieldErrors.phone?.[0] ?? null,
         message: fieldErrors.message?.[0] ?? null,
       },
+      values,
     };
   }
+
+  const spamCheck = await checkLeadAntiSpam({
+    honeypot: String(formData.get("website") ?? ""),
+    formStartedAt: formData.get("formStartedAt"),
+    message: parsed.data.message,
+  });
+
+  if (!spamCheck.ok) {
+    const spamMessage =
+      spamCheck.reason === "RATE_LIMITED"
+        ? m.rateLimitError
+        : spamCheck.reason === "TOO_FAST"
+          ? m.tooFastError
+          : m.spamError;
+
+    return {
+      success: false,
+      message: spamMessage,
+      fieldErrors: {},
+      values,
+    };
+  }
+
+  const combinedMeta = [parsed.data.topic, parsed.data.preferredLevel].filter(Boolean).join(" • ");
 
   try {
     await query(
@@ -81,40 +112,49 @@ export async function submitContactLead(_, formData) {
         parsed.data.email.toLowerCase(),
         parsed.data.phone || null,
         parsed.data.message,
-        parsed.data.topic || null,
-        parsed.data.locale,
+        combinedMeta || null,
+        locale,
       ]
     );
 
     return {
       success: true,
-      message: messages.contactSuccess,
+      message: m.contactSuccess,
       fieldErrors: {},
+      values: { name: "", email: "", phone: "", topic: "", preferredLevel: "", message: "" },
     };
   } catch (error) {
     console.error("Failed to save contact lead", error);
     return {
       success: false,
-      message: messages.genericError,
+      message: m.genericError,
       fieldErrors: {},
+      values,
     };
   }
 }
 
 export async function submitPlacementLead(_, formData) {
   const locale = String(formData.get("locale") ?? "en") === "de" ? "de" : "en";
-  const messages = getMessages(locale);
+  const m = getMessages(locale);
 
-  const raw = {
-    locale,
-    name: String(formData.get("name") ?? ""),
-    email: String(formData.get("email") ?? ""),
-    phone: String(formData.get("phone") ?? ""),
-    preferredLevel: String(formData.get("preferredLevel") ?? ""),
-    message: String(formData.get("message") ?? ""),
+  const values = {
+    name: String(formData.get("name") ?? "").trim(),
+    email: String(formData.get("email") ?? "").trim(),
+    phone: String(formData.get("phone") ?? "").trim(),
+    preferredLevel: String(formData.get("preferredLevel") ?? "").trim(),
+    message: String(formData.get("message") ?? "").trim(),
   };
 
-  const parsed = placementLeadSchema.safeParse(raw);
+  const schema = z.object({
+    name: z.string().min(2, m.nameError),
+    email: z.string().email(m.emailError),
+    phone: z.string().max(40).optional().default(""),
+    preferredLevel: z.string().min(1, m.levelError),
+    message: z.string().max(2000).optional().default(""),
+  });
+
+  const parsed = schema.safeParse(values);
 
   if (!parsed.success) {
     const fieldErrors = parsed.error.flatten().fieldErrors;
@@ -127,6 +167,29 @@ export async function submitPlacementLead(_, formData) {
         preferredLevel: fieldErrors.preferredLevel?.[0] ?? null,
         message: fieldErrors.message?.[0] ?? null,
       },
+      values,
+    };
+  }
+
+  const spamCheck = await checkLeadAntiSpam({
+    honeypot: String(formData.get("website") ?? ""),
+    formStartedAt: formData.get("formStartedAt"),
+    message: parsed.data.message,
+  });
+
+  if (!spamCheck.ok) {
+    const spamMessage =
+      spamCheck.reason === "RATE_LIMITED"
+        ? m.rateLimitError
+        : spamCheck.reason === "TOO_FAST"
+          ? m.tooFastError
+          : m.spamError;
+
+    return {
+      success: false,
+      message: spamMessage,
+      fieldErrors: {},
+      values,
     };
   }
 
@@ -145,21 +208,23 @@ export async function submitPlacementLead(_, formData) {
         parsed.data.phone || null,
         parsed.data.message || null,
         parsed.data.preferredLevel,
-        parsed.data.locale,
+        locale,
       ]
     );
 
     return {
       success: true,
-      message: messages.placementSuccess,
+      message: m.placementSuccess,
       fieldErrors: {},
+      values: { name: "", email: "", phone: "", preferredLevel: "", message: "" },
     };
   } catch (error) {
     console.error("Failed to save placement lead", error);
     return {
       success: false,
-      message: messages.genericError,
+      message: m.genericError,
       fieldErrors: {},
+      values,
     };
   }
 }
