@@ -109,9 +109,15 @@ function LeadDetailModal({ lead, onClose }) {
   );
 }
 
+const standardLevelOptions = ["A1", "A2", "B1", "B2", "C1", "C2", "Unsure"];
+
 export function LeadsManager({ data }) {
   const [view, setView] = useState("table");
   const [selectedLead, setSelectedLead] = useState(null);
+
+  const combinedLevelOptions = Array.from(
+    new Set([...standardLevelOptions, ...(data.levelOptions ?? [])])
+  );
 
   return (
     <div className="space-y-6">
@@ -135,7 +141,7 @@ export function LeadsManager({ data }) {
       </section>
 
       <section className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-        <form className="grid flex-1 gap-3 md:grid-cols-[2fr_1fr_1fr_auto]">
+        <form className="grid flex-1 gap-3 md:grid-cols-[2fr_1fr_1fr_1.2fr_auto]">
           <input
             type="text"
             name="search"
@@ -161,6 +167,18 @@ export function LeadsManager({ data }) {
             <option value="NEW">New</option>
             <option value="REVIEWED">Reviewed</option>
             <option value="CLOSED">Closed</option>
+          </select>
+          <select
+            name="level"
+            defaultValue={data.filters.level ?? "all"}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-brand-purple focus:bg-white"
+          >
+            <option value="all">All levels & topics</option>
+            {combinedLevelOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
           </select>
           <button
             type="submit"
